@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Player</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0a;
+    --surface: #111;
+    --border: #222;
+    --accent: #e8ff47;
+    --text: #f0f0f0;
+    --muted: #555;
+    --bar-h: 4px;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1rem;
+  }
+
+  .title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(2rem, 8vw, 5rem);
+    letter-spacing: 0.1em;
+    color: var(--accent);
+    margin-bottom: 2rem;
+    text-align: center;
+  }
+
+  .player-wrap {
+    width: 100%;
+    max-width: 860px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .video-box {
+    width: 100%;
+    aspect-ratio: 16/9;
+    background: #000;
+    position: relative;
+    cursor: pointer;
+  }
+
+  video {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: contain;
+  }
+
+  .play-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0,0,0,0.4);
+    transition: opacity 0.2s;
+  }
+
+  .play-overlay.hidden { opacity: 0; pointer-events: none; }
+
+  .play-btn-big {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    border: 2px solid var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(232,255,71,0.1);
+    transition: transform 0.15s, background 0.15s;
+  }
+  .play-btn-big:hover { transform: scale(1.1); background: rgba(232,255,71,0.2); }
+  .play-btn-big svg { width: 28px; height: 28px; fill: var(--accent); margin-left: 4px; }
+
+  .controls {
+    padding: 14px 18px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .progress-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .time {
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+    min-width: 80px;
+    text-align: right;
+  }
+
+  .progress-bar {
+    flex: 1;
+    height: var(--bar-h);
+    background: var(--border);
+    border-radius: 2px;
+    position: relative;
+    cursor: pointer;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 2px;
+    width: 0%;
+    pointer-events: none;
+    transition: width 0.1s linear;
+  }
+
+  .progress-bar:hover .progress-fill { background: #fff; }
+
+  .bottom-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .ctrl-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 2px;
+    transition: opacity 0.15s;
+  }
+  .ctrl-btn:hover { opacity: 0.7; }
+  .ctrl-btn svg { width: 20px; height: 20px; fill: var(--text); }
+
+  .volume-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .vol-bar {
+    width: 70px;
+    height: var(--bar-h);
+    background: var(--border);
+    border-radius: 2px;
+    cursor: pointer;
+    position: relative;
+  }
+  .vol-fill {
+    height: 100%;
+    background: var(--text);
+    border-radius: 2px;
+    width: 100%;
+    pointer-events: none;
+  }
+
+  .spacer { flex: 1; }
+
+  .fullscreen-btn svg { fill: var(--muted); }
+  .fullscreen-btn:hover svg { fill: var(--text); }
+
+  .ticker {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    text-align: center;
+    padding: 8px 0 2px;
+  }
+</style>
+</head>
+<body>
+
+<div class="title">Now Playing</div>
+
+<div class="player-wrap">
+  <div class="video-box" id="videoBox">
+    <video id="vid" src="music_vid_compressed.mp4" preload="metadata"></video>
+    <div class="play-overlay" id="overlay">
+      <div class="play-btn-big" id="bigPlay">
+        <svg viewBox="0 0 24 24"><polygon points="5,3 19,12 5,21"/></svg>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="progress-row">
+      <div class="progress-bar" id="progressBar">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <span class="time" id="timeDisplay">0:00 / 0:00</span>
+    </div>
+
+    <div class="bottom-row">
+      <button class="ctrl-btn" id="playPause" aria-label="Play/Pause">
+        <svg id="ppIcon" viewBox="0 0 24 24"><polygon points="5,3 19,12 5,21"/></svg>
+      </button>
+
+      <div class="volume-row">
+        <button class="ctrl-btn" id="muteBtn" aria-label="Mute">
+          <svg id="volIcon" viewBox="0 0 24 24">
+            <path d="M11 5L6 9H2v6h4l5 4V5z"/>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>
+          </svg>
+        </button>
+        <div class="vol-bar" id="volBar">
+          <div class="vol-fill" id="volFill"></div>
+        </div>
+      </div>
+
+      <div class="spacer"></div>
+
+      <button class="ctrl-btn fullscreen-btn" id="fsBtn" aria-label="Fullscreen">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="fill:none">
+          <polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/>
+          <line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="ticker">&#9632; &nbsp; music_vid_compressed.mp4 &nbsp; &#9632; &nbsp; use spacebar to play/pause &nbsp; &#9632;</div>
+</div>
+
+<script>
+const vid = document.getElementById('vid');
+const overlay = document.getElementById('overlay');
+const ppIcon = document.getElementById('ppIcon');
+const progressFill = document.getElementById('progressFill');
+const progressBar = document.getElementById('progressBar');
+const timeDisplay = document.getElementById('timeDisplay');
+const volBar = document.getElementById('volBar');
+const volFill = document.getElementById('volFill');
+const fsBtn = document.getElementById('fsBtn');
+const videoBox = document.getElementById('videoBox');
+
+const playPath = '<polygon points="5,3 19,12 5,21"/>';
+const pausePath = '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>';
+
+function fmt(s) {
+  const m = Math.floor(s / 60);
+  const sec = Math.floor(s % 60);
+  return m + ':' + (sec < 10 ? '0' : '') + sec;
+}
+
+function togglePlay() {
+  if (vid.paused) { vid.play(); } else { vid.pause(); }
+}
+
+vid.addEventListener('play', () => {
+  ppIcon.innerHTML = pausePath;
+  overlay.classList.add('hidden');
+});
+
+vid.addEventListener('pause', () => {
+  ppIcon.innerHTML = playPath;
+  overlay.classList.remove('hidden');
+});
+
+vid.addEventListener('timeupdate', () => {
+  if (!vid.duration) return;
+  const pct = (vid.currentTime / vid.duration) * 100;
+  progressFill.style.width = pct + '%';
+  timeDisplay.textContent = fmt(vid.currentTime) + ' / ' + fmt(vid.duration);
+});
+
+progressBar.addEventListener('click', e => {
+  const rect = progressBar.getBoundingClientRect();
+  const pct = (e.clientX - rect.left) / rect.width;
+  vid.currentTime = pct * vid.duration;
+});
+
+volBar.addEventListener('click', e => {
+  const rect = volBar.getBoundingClientRect();
+  const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+  vid.volume = pct;
+  volFill.style.width = (pct * 100) + '%';
+  vid.muted = pct === 0;
+});
+
+document.getElementById('muteBtn').addEventListener('click', () => {
+  vid.muted = !vid.muted;
+  volFill.style.width = vid.muted ? '0%' : (vid.volume * 100) + '%';
+});
+
+document.getElementById('playPause').addEventListener('click', togglePlay);
+document.getElementById('bigPlay').addEventListener('click', togglePlay);
+videoBox.addEventListener('dblclick', togglePlay);
+
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space' && e.target === document.body) { e.preventDefault(); togglePlay(); }
+});
+
+fsBtn.addEventListener('click', () => {
+  if (!document.fullscreenElement) { videoBox.requestFullscreen(); }
+  else { document.exitFullscreen(); }
+});
+
+vid.addEventListener('ended', () => { overlay.classList.remove('hidden'); });
+</script>
+</body>
+</html>
